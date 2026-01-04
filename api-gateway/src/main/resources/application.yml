@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          routes:
+            - id: booking-service
+              uri: lb://booking-service
+              predicates:
+                - Path=/api/bookings/**,/api/booking/**,/api/user/**
+
+            - id: hotel-service-hotels
+              uri: lb://hotel-service
+              predicates:
+                - Path=/api/hotels/**
+
+            - id: block-hotel-service-internal-rooms
+              uri: no://op
+              predicates:
+                - Path=/api/rooms/*/confirm-availability,/api/rooms/*/release,/api/rooms/*/commit
+              filters:
+                - SetStatus=404
+
+            - id: hotel-service-rooms
+              uri: lb://hotel-service
+              predicates:
+                - Path=/api/rooms/**
+eureka:
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: http://localhost:8762/eureka/
+app:
+  jwt:
+    secret: "dev-secret-change-me-please-please-please-32bytes!"
+    issuer: "spring-hotel-booking"
+    ttl-seconds: 3600
+    service-ttl-seconds: 300
+
